@@ -1,0 +1,167 @@
+<div class="grid-layout">
+  <section class="card" aria-labelledby="patient-form-heading">
+    <h2 id="patient-form-heading" class="card-title">Register Patient</h2>
+    <p class="card-subtitle">Add a new OPD patient record.</p>
+
+    @if (successMsg()) {
+      <div class="alert alert-success" role="status" aria-live="polite">
+        {{ successMsg() }}
+      </div>
+    }
+    @if (errorMsg()) {
+      <div class="alert alert-error" role="alert" aria-live="assertive">
+        {{ errorMsg() }}
+      </div>
+    }
+
+    <form #patientForm="ngForm" (ngSubmit)="onSubmit(patientForm)" aria-labelledby="patient-form-heading">
+      <div class="field">
+        <label for="patient-name">Full Name <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="patient-name"
+          name="name"
+          type="text"
+          [(ngModel)]="formModel.name"
+          required
+          maxlength="120"
+          autocomplete="name"
+          placeholder="e.g. Aarav Sharma"
+        />
+      </div>
+
+      <fieldset class="gender-group">
+        <legend class="field-legend">Gender <span class="req" aria-hidden="true">*</span></legend>
+        <div class="radio-row">
+          @for (option of genderOptions; track option) {
+            <div class="radio-item">
+              <input
+                [id]="'gender-' + option.toLowerCase()"
+                type="radio"
+                name="gender"
+                [value]="option"
+                [(ngModel)]="formModel.gender"
+                required
+              />
+              <label [for]="'gender-' + option.toLowerCase()">{{ option }}</label>
+            </div>
+          }
+        </div>
+      </fieldset>
+
+      <div class="two-col">
+        <div class="field">
+          <label for="patient-age">Age (years) <span class="req" aria-hidden="true">*</span></label>
+          <input
+            id="patient-age"
+            name="age"
+            type="number"
+            [(ngModel)]="formModel.age"
+            required
+            min="0"
+            max="150"
+            inputmode="numeric"
+            placeholder="e.g. 34"
+          />
+        </div>
+
+        <div class="field">
+          <label for="patient-phone">Phone Number <span class="req" aria-hidden="true">*</span></label>
+          <input
+            id="patient-phone"
+            name="phone"
+            type="tel"
+            [(ngModel)]="formModel.phone"
+            required
+            maxlength="20"
+            autocomplete="tel"
+            inputmode="tel"
+            placeholder="e.g. 9876543210"
+          />
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary full-width" [disabled]="submitting()">
+        {{ submitting() ? 'Registering...' : 'Add Patient' }}
+      </button>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="patient-list-heading">
+    <div class="list-header">
+      <div>
+        <h2 id="patient-list-heading" class="card-title">Patient Directory</h2>
+        <p class="card-subtitle">
+          {{ patients().length }} patient{{ patients().length === 1 ? '' : 's' }} found
+        </p>
+      </div>
+    </div>
+
+    <search>
+      <form class="search-bar" (ngSubmit)="onSearch()">
+        <label for="patient-search" class="visually-hidden">Search by name or phone</label>
+        <input
+          id="patient-search"
+          name="q"
+          type="search"
+          [(ngModel)]="searchQuery"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          placeholder="Search by patient name or phone..."
+        />
+        <button type="submit" class="btn btn-primary">Search</button>
+        @if (searchQuery) {
+          <button type="button" class="btn btn-secondary" (click)="clearSearch()">Clear</button>
+        }
+      </form>
+    </search>
+
+    @if (loading()) {
+      <p class="empty-state">Loading patients...</p>
+    } @else if (patients().length === 0) {
+      <p class="empty-state">No matching patients found. Register a patient on the left to begin.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Gender</th>
+              <th>Age</th>
+              <th>Phone</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of patients(); track p.id) {
+              <tr>
+                <td>#{{ p.id }}</td>
+                <td><strong>{{ p.name }}</strong></td>
+                <td>{{ p.gender }}</td>
+                <td>{{ p.age }}</td>
+                <td>{{ p.phone }}</td>
+                <td class="actions-cell">
+                  <a
+                    class="btn btn-secondary btn-sm"
+                    [routerLink]="['/appointments']"
+                    [queryParams]="{ patientId: p.id }"
+                  >
+                    Book
+                  </a>
+                  <a
+                    class="btn btn-secondary btn-sm"
+                    [routerLink]="['/consultations']"
+                    [queryParams]="{ patientId: p.id }"
+                  >
+                    History
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
