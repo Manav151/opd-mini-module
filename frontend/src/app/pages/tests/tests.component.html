@@ -1,0 +1,143 @@
+<div class="page-grid">
+  <div class="card">
+    <h2>Add Pathology Test</h2>
+    <p class="subtitle">Define a lab test in Test Master.</p>
+
+    @if (successMsg()) {
+      <div class="alert alert-success">{{ successMsg() }}</div>
+    }
+    @if (errorMsg()) {
+      <div class="alert alert-error">{{ errorMsg() }}</div>
+    }
+
+    <form #testForm="ngForm" (ngSubmit)="addTest(testForm)">
+      <div class="form-group">
+        <label for="name">Test Name *</label>
+        <input
+          id="name"
+          name="name"
+          type="text"
+          [(ngModel)]="test.name"
+          required
+          placeholder="e.g. Complete Blood Count (CBC)"
+        />
+      </div>
+
+      <div class="row-2">
+        <div class="form-group">
+          <label for="code">Test Code *</label>
+          <input
+            id="code"
+            name="code"
+            type="text"
+            [(ngModel)]="test.code"
+            required
+            placeholder="e.g. CBC-01"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="sampleType">Sample Type *</label>
+          <select id="sampleType" name="sampleType" [(ngModel)]="test.sampleType" required>
+            <option value="Blood">Blood</option>
+            <option value="Serum">Serum</option>
+            <option value="Urine">Urine</option>
+            <option value="Swab">Swab</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="form-group">
+          <label for="normalRange">Normal Range *</label>
+          <input
+            id="normalRange"
+            name="normalRange"
+            type="text"
+            [(ngModel)]="test.normalRange"
+            required
+            placeholder="e.g. 4,500 - 11,000 /uL"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="price">Price (INR) *</label>
+          <input
+            id="price"
+            name="price"
+            type="number"
+            [(ngModel)]="test.price"
+            required
+            min="0"
+            step="0.01"
+            placeholder="e.g. 450"
+          />
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="saving()">
+        {{ saving() ? 'Saving...' : 'Add Test' }}
+      </button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Test Master List</h2>
+    <p class="subtitle">Total: {{ tests().length }}</p>
+
+    <form class="search-row" (ngSubmit)="searchTests()">
+      <input
+        name="search"
+        type="search"
+        [(ngModel)]="searchText"
+        placeholder="Search by test name..."
+      />
+      <button type="submit" class="btn btn-primary">Search</button>
+      @if (searchText) {
+        <button type="button" class="btn btn-light" (click)="clearSearch()">Clear</button>
+      }
+    </form>
+
+    @if (loading()) {
+      <p class="empty-msg">Loading tests...</p>
+    } @else if (tests().length === 0) {
+      <p class="empty-msg">No pathology tests found.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Test Name</th>
+              <th>Sample</th>
+              <th>Normal Range</th>
+              <th>Price</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of tests(); track t.id) {
+              <tr>
+                <td><strong>{{ t.code }}</strong></td>
+                <td>{{ t.name }}</td>
+                <td>{{ t.sampleType }}</td>
+                <td>{{ t.normalRange }}</td>
+                <td>Rs. {{ t.price }}</td>
+                <td>
+                  <a
+                    class="btn btn-light btn-sm"
+                    [routerLink]="['/orders']"
+                    [queryParams]="{ testId: t.id }"
+                  >
+                    Order
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

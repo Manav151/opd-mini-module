@@ -1,6 +1,6 @@
-# OPD Mini-Module (Patient Registration, Appointment Booking & Consultation Summary)
+# Pathology Mini-Module (Test Master, Test Orders & Result Entry)
 
-A clean, demo-ready Outpatient Department (OPD) mini-module built with **Spring Boot 4 (Java 17)**, **Spring Data JPA**, **MySQL**, and **Angular**.
+A simple, demo-ready **Pathology Lab Mini-Module** built with **Spring Boot (Java 17)**, **Spring Data JPA**, **MySQL**, and **Angular**.
 
 ---
 
@@ -8,53 +8,49 @@ A clean, demo-ready Outpatient Department (OPD) mini-module built with **Spring 
 
 ```text
 ├── backend/                  # Spring Boot + JPA REST API (Port 8080)
-│   └── src/main/java/com/opd/
-│       ├── config/           # CORS configuration & global exception handler
-│       ├── controller/       # REST controllers (/api/patients, /api/appointments, /api/consultations)
-│       ├── dto/              # Jakarta Bean Validation request records
-│       ├── entity/           # JPA entities (Patient, Appointment, Consultation) & AppointmentStatus enum
+│   └── src/main/java/com/pathology/
+│       ├── config/           # CORS config & global exception handler
+│       ├── controller/       # REST controllers (/api/tests, /api/orders, /api/results)
+│       ├── dto/              # Validation request DTOs
+│       ├── entity/           # JPA entities (LabTest, TestOrder, TestResult, OrderStatus)
 │       ├── repository/       # Spring Data JPA repositories
-│       └── service/          # Business logic & transactional consultation completion
-└── frontend/                 # Angular standalone UI (Port 4200)
+│       └── service/          # Business logic & transactional result completion
+└── frontend/                 # Angular UI (Port 4200)
     └── src/app/
-        ├── models/           # TypeScript interfaces matching backend JSON
-        ├── services/         # OpdApiService (HttpClient)
+        ├── models/           # TypeScript interfaces
+        ├── services/         # PathologyApiService (HttpClient)
         └── pages/
-            ├── patients/     # Screen 1: Patient Register / List / Search
-            ├── appointments/ # Screen 2: Appointment Book / Today's List
-            └── consultations/# Screen 3: Consultation Form & Completed History
+            ├── tests/        # Screen 1: Test Master (Create / List / Search)
+            ├── orders/       # Screen 2: Test Order (Create / Today's List)
+            └── results/      # Screen 3: Result Entry Form & Completed Report (Print/PDF)
 ```
 
 ---
 
-## Prerequisites & Local Setup
+## Setup & Run Instructions
 
-- **Java 17+** (uses bundled Maven Wrapper `mvnw.cmd` — no global Maven required)
-- **Node.js 20+ & npm**
-- **MySQL / MariaDB** running on `localhost:3306`
-
-### 1. Create Database
+### 1. Database (MySQL)
 ```sql
-CREATE DATABASE IF NOT EXISTS opd_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS pathology_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
-Default datasource config in `backend/src/main/resources/application.properties`:
-- URL: `jdbc:mysql://localhost:3306/opd_db?...`
-- Username: `root` (empty password; update if your local MySQL uses a password)
+Default connection in `backend/src/main/resources/application.properties`:
+- URL: `jdbc:mysql://localhost:3306/pathology_db?...`
+- Username: `root` (empty password; update if needed)
 
-### 2. Run Backend (Spring Boot)
+### 2. Backend (Spring Boot)
 ```powershell
 cd backend
 .\mvnw.cmd spring-boot:run
 ```
-Hibernate (`ddl-auto=update`) automatically creates the `patients`, `appointments`, and `consultations` tables on startup. Backend runs at `http://localhost:8080`.
+Hibernate (`ddl-auto=update`) automatically creates `lab_tests`, `test_orders`, and `test_results` in `pathology_db`. API runs at `http://localhost:8080`.
 
-### 3. Run Frontend (Angular)
+### 3. Frontend (Angular)
 ```powershell
 cd frontend
 npm install
 npm start
 ```
-Frontend runs at `http://localhost:4200`.
+UI runs at `http://localhost:4200`.
 
 ---
 
@@ -62,27 +58,25 @@ Frontend runs at `http://localhost:4200`.
 
 | Module | Method & Path | Description |
 | :--- | :--- | :--- |
-| **Patients** | `POST /api/patients` | Register a new patient (`name`, `gender`, `age`, `phone`) |
-| **Patients** | `GET /api/patients?q=...` | List all patients or search by `name` / `phone` |
-| **Patients** | `GET /api/patients/{id}` | Fetch patient by ID |
-| **Appointments** | `POST /api/appointments` | Book an appointment (`patientId`, `doctorName`, `appointmentTime`) |
-| **Appointments** | `GET /api/appointments/today` | List today's appointments ordered by time |
-| **Appointments** | `GET /api/appointments` | List all appointments |
-| **Consultations** | `POST /api/consultations` | Save vitals (`bloodPressure`, `temperature`), `notes`, and mark appointment `COMPLETED` |
-| **Consultations** | `GET /api/consultations/patient/{patientId}` | View completed consultations for a patient |
+| **Test Master** | `POST /api/tests` | Add a pathology test (`name`, `code`, `sampleType`, `normalRange`, `price`) |
+| **Test Master** | `GET /api/tests?q=...` | List all tests or search by test name |
+| **Test Orders** | `POST /api/orders` | Create an order (`patientName`, `phone`, `testId`, `orderDate`) with unique `orderNumber` |
+| **Test Orders** | `GET /api/orders/today` | List all orders for today |
+| **Test Orders** | `GET /api/orders` | List all orders |
+| **Result Entry** | `POST /api/results` | Enter `resultValue` + `technicianNotes` and mark order `COMPLETED` |
+| **Result Entry** | `GET /api/results/order/{orderId}` | View completed result for an order |
 
 ---
 
-## Code Flow & Functional Flow (Review Guide)
+## Functional Flow & Code Flow (Assessment Guide)
 
 ### Functional Flow
-1. **Patient Registration (`/patients`):** Receptionist adds a patient (`name`, `gender`, `age`, `phone`) and can immediately search existing patients by name or phone number. Clicking **Book** or **History** deep-links to the next screens with `patientId` pre-selected.
-2. **Appointment Booking (`/appointments`):** Staff selects a registered patient, enters/chooses a doctor name, and picks a date/time. The **Today's Appointments** table displays appointments for the current day with `BOOKED` / `COMPLETED` status badges. Clicking **Consult** on a `BOOKED` row opens the Consultation screen pre-populated with that appointment.
-3. **Consultation Summary (`/consultations`):** Doctor selects a `BOOKED` appointment, enters two vitals (**Blood Pressure** and **Temperature**) plus short clinical notes, and clicks **Mark Consultation Complete**. The appointment status updates to `COMPLETED` and immediately appears in the patient's **Completed Consultations** history panel.
+1. **Test Master (`/tests`):** Lab admin defines available pathology tests (`name`, `code`, `sampleType`, `normalRange`, `price`) and can search tests by name.
+2. **Test Order (`/orders`):** Staff enters `patientName`, `phone`, selects a test, and chooses `orderDate`. The backend assigns a unique `orderNumber` (`ORD-YYYYMMDD-0001`). Today's orders appear immediately with `PENDING` / `COMPLETED` status.
+3. **Result Entry (`/results`):** Lab technician selects a `PENDING` order, sees its test normal range reference, enters `resultValue` and `technicianNotes`, and clicks **Mark Result Completed**. The order status updates to `COMPLETED`, and the full lab report (with **Print / Save PDF**) is viewable on the right.
 
-### Code Flow (Request Lifecycle)
-1. **Angular Component** (`PatientsComponent` / `AppointmentsComponent` / `ConsultationsComponent`) binds form state via `[(ngModel)]` and validates required inputs.
-2. **`OpdApiService`** (`frontend/src/app/services/opd-api.service.ts`) sends HTTP JSON requests via Angular `HttpClient` to `http://localhost:8080/api/...` (allowed by `CorsConfig`).
-3. **Spring `@RestController`** validates incoming DTOs (`@Valid` on `PatientRequest`, `AppointmentRequest`, `ConsultationRequest`). Validation/not-found/conflict errors are formatted cleanly by `GlobalExceptionHandler`.
-4. **`@Service` Layer** executes business rules — notably `ConsultationService.completeConsultation(...)` runs inside `@Transactional` to prevent duplicate completions (`409 Conflict`), flips `Appointment.status` from `BOOKED` to `COMPLETED`, and persists the `Consultation` linked via `@OneToOne`.
-5. **Spring Data JPA Repositories** persist and query MySQL tables (`patients`, `appointments`, `consultations`).
+### Code Flow
+1. **Angular Component** (`TestsComponent`, `OrdersComponent`, `ResultsComponent`) collects form inputs via `[(ngModel)]` and calls `PathologyApiService`.
+2. **`PathologyApiService`** sends HTTP JSON requests via Angular `HttpClient` to `http://localhost:8080/api/...` (enabled via `CorsConfig`).
+3. **Spring `@RestController`** validates request DTOs (`@Valid`) and delegates to the `@Service` layer (`GlobalExceptionHandler` handles 400/404/409 JSON errors).
+4. **`@Service` & Spring Data JPA** persist to MySQL: `TestOrderService` generates the unique `orderNumber`, and `TestResultService.enterResult` runs inside `@Transactional` to save the `TestResult` and update `TestOrder.status` to `COMPLETED`.

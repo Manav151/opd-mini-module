@@ -1,0 +1,126 @@
+<div class="page-grid">
+  <div class="card">
+    <h2>Result Entry Form</h2>
+    <p class="subtitle">Enter lab result and mark order Completed.</p>
+
+    @if (successMsg()) {
+      <div class="alert alert-success">{{ successMsg() }}</div>
+    }
+    @if (errorMsg()) {
+      <div class="alert alert-error">{{ errorMsg() }}</div>
+    }
+
+    <form #resultForm="ngForm" (ngSubmit)="saveResult(resultForm)">
+      <div class="form-group">
+        <label for="orderId">Pending Order *</label>
+        <select id="orderId" name="orderId" [(ngModel)]="entry.orderId" required>
+          <option [ngValue]="null" disabled>-- Select pending order --</option>
+          @for (o of pendingOrders(); track o.id) {
+            <option [ngValue]="o.id">
+              {{ o.orderNumber }} - {{ o.patientName }} ({{ o.test.name }})
+            </option>
+          }
+        </select>
+        @if (pendingOrders().length === 0) {
+          <div class="hint">
+            No pending orders. <a routerLink="/orders">Create an order first</a>.
+          </div>
+        }
+      </div>
+
+      @if (selectedOrder(); as ord) {
+        <div class="ref-box">
+          <strong>Normal Range ({{ ord.test.name }}):</strong> {{ ord.test.normalRange }}
+        </div>
+      }
+
+      <div class="form-group">
+        <label for="resultValue">Test Result Value *</label>
+        <input
+          id="resultValue"
+          name="resultValue"
+          type="text"
+          [(ngModel)]="entry.resultValue"
+          required
+          placeholder="e.g. 7,800 /uL"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="technicianNotes">Technician Notes *</label>
+        <textarea
+          id="technicianNotes"
+          name="technicianNotes"
+          [(ngModel)]="entry.technicianNotes"
+          required
+          placeholder="Observations, sample quality, remarks..."
+        ></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="saving()">
+        {{ saving() ? 'Saving...' : 'Mark Result Completed' }}
+      </button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Completed Results</h2>
+    <p class="subtitle">View completed lab report for an order.</p>
+
+    <div class="form-group">
+      <label for="completedOrder">Select Completed Order</label>
+      <select
+        id="completedOrder"
+        name="viewOrderId"
+        [(ngModel)]="viewOrderId"
+        (ngModelChange)="loadOrderResult($event)"
+      >
+        <option [ngValue]="null">-- Choose a completed order --</option>
+        @for (o of completedOrders(); track o.id) {
+          <option [ngValue]="o.id">
+            {{ o.orderNumber }} - {{ o.patientName }} ({{ o.test.name }})
+          </option>
+        }
+      </select>
+    </div>
+
+    @if (!viewOrderId) {
+      <p class="empty-msg">Select a completed order to view its report.</p>
+    } @else if (loadingResult()) {
+      <p class="empty-msg">Loading result...</p>
+    } @else if (selectedResult(); as res) {
+      <div class="report-card">
+        <div class="report-header">
+          <div>
+            <h3>Lab Test Report</h3>
+            <div class="hint">Order No: <strong>{{ res.order.orderNumber }}</strong></div>
+          </div>
+          <span class="badge badge-completed">COMPLETED</span>
+        </div>
+
+        <div class="report-grid">
+          <div><span class="label">Patient:</span> {{ res.order.patientName }}</div>
+          <div><span class="label">Phone:</span> {{ res.order.phone }}</div>
+          <div><span class="label">Test:</span> {{ res.order.test.name }} ({{ res.order.test.code }})</div>
+          <div><span class="label">Sample Type:</span> {{ res.order.test.sampleType }}</div>
+          <div><span class="label">Order Date:</span> {{ res.order.orderDate }}</div>
+          <div><span class="label">Completed At:</span> {{ res.completedAt | date: 'dd MMM yyyy, hh:mm a' }}</div>
+        </div>
+
+        <div class="result-highlight">
+          <div><strong>Result Value:</strong> {{ res.resultValue }}</div>
+          <div class="hint">Normal Range: {{ res.order.test.normalRange }}</div>
+        </div>
+
+        <div class="notes-block">
+          <strong>Technician Notes:</strong>
+          <p>{{ res.technicianNotes }}</p>
+        </div>
+
+        <button type="button" class="btn btn-light btn-sm no-print" (click)="printReport()">
+          Print / Save PDF
+        </button>
+      </div>
+    }
+  </div>
+</div>

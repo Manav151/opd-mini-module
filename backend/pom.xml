@@ -8,10 +8,10 @@
 		<version>4.2.0</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.opd</groupId>
-	<artifactId>opd-backend</artifactId>
+	<groupId>com.pathology</groupId>
+	<artifactId>pathology-backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>opd-backend</name>
+	<name>pathology-backend</name>
 	<description/>
 	<url/>
 	<licenses>

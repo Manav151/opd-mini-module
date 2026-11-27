@@ -45,6 +45,7 @@ input[type='text'],
 input[type='tel'],
 input[type='number'],
 input[type='search'],
+input[type='date'],
 input[type='datetime-local'],
 select,
 textarea {
@@ -145,6 +146,7 @@ a:focus {
   font-weight: 600;
 }
 
+.badge-pending,
 .badge-booked {
   background-color: #fef3c7;
   color: #92400e;
