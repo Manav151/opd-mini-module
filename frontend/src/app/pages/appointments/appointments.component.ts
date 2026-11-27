@@ -1,5 +1,5 @@
 import { CommonModule, DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Appointment, AppointmentRequest, Patient } from '../../models/opd.models';
@@ -13,92 +13,85 @@ import { OpdApiService } from '../../services/opd-api.service';
   styleUrl: './appointments.component.css',
 })
 export class AppointmentsComponent implements OnInit {
-  private readonly api = inject(OpdApiService);
-  private readonly route = inject(ActivatedRoute);
+  patients = signal<Patient[]>([]);
+  appointments = signal<Appointment[]>([]);
+  loading = signal(false);
+  saving = signal(false);
+  showAll = signal(false);
+  successMsg = signal('');
+  errorMsg = signal('');
 
-  readonly patients = signal<Patient[]>([]);
-  readonly appointments = signal<Appointment[]>([]);
-  readonly loading = signal(false);
-  readonly submitting = signal(false);
-  readonly showAll = signal(false);
-  readonly successMsg = signal('');
-  readonly errorMsg = signal('');
-
-  formModel: AppointmentRequest = {
+  booking: AppointmentRequest = {
     patientId: null,
     doctorName: '',
-    appointmentTime: this.defaultDateTimeLocal(),
+    appointmentTime: this.currentDateTime(),
   };
 
+  constructor(private api: OpdApiService, private route: ActivatedRoute) {}
+
   ngOnInit(): void {
-    const qPatientId = this.route.snapshot.queryParamMap.get('patientId');
-    if (qPatientId && !Number.isNaN(Number(qPatientId))) {
-      this.formModel.patientId = Number(qPatientId);
+    const patientId = this.route.snapshot.queryParamMap.get('patientId');
+    if (patientId) {
+      this.booking.patientId = Number(patientId);
     }
 
     this.api.getPatients().subscribe({
-      next: (data) => this.patients.set(data),
+      next: (list) => this.patients.set(list),
     });
 
     this.loadAppointments();
   }
 
-  toggleScope(all: boolean): void {
+  switchView(all: boolean): void {
     this.showAll.set(all);
     this.loadAppointments();
   }
 
   loadAppointments(): void {
     this.loading.set(true);
-    const req$ = this.showAll()
+    const request = this.showAll()
       ? this.api.getAllAppointments()
       : this.api.getTodaysAppointments();
 
-    req$.subscribe({
-      next: (data) => {
-        this.appointments.set(data);
+    request.subscribe({
+      next: (list) => {
+        this.appointments.set(list);
         this.loading.set(false);
       },
       error: () => {
-        this.errorMsg.set('Unable to load appointments.');
+        this.errorMsg.set('Could not load appointments.');
         this.loading.set(false);
       },
     });
   }
 
-  onSubmit(form: NgForm): void {
+  bookAppointment(form: NgForm): void {
     this.successMsg.set('');
     this.errorMsg.set('');
 
-    if (form.invalid || !this.formModel.patientId) {
-      this.errorMsg.set('Please select a patient, doctor, and appointment date/time.');
+    if (form.invalid || !this.booking.patientId) {
+      this.errorMsg.set('Please select patient, doctor, and date/time.');
       return;
     }
 
-    this.submitting.set(true);
-    this.api.bookAppointment(this.formModel).subscribe({
-      next: (created) => {
-        this.successMsg.set(
-          `Appointment booked for ${created.patient.name} with ${created.doctorName}.`
-        );
-        const resetTime = this.defaultDateTimeLocal();
-        this.formModel = {
-          patientId: null,
-          doctorName: '',
-          appointmentTime: resetTime,
-        };
-        form.resetForm({ patientId: null, appointmentTime: resetTime });
-        this.submitting.set(false);
+    this.saving.set(true);
+    this.api.bookAppointment(this.booking).subscribe({
+      next: (saved) => {
+        this.successMsg.set(`Booked appointment for ${saved.patient.name}.`);
+        const now = this.currentDateTime();
+        this.booking = { patientId: null, doctorName: '', appointmentTime: now };
+        form.resetForm({ patientId: null, appointmentTime: now });
+        this.saving.set(false);
         this.loadAppointments();
       },
       error: (err) => {
         this.errorMsg.set(err?.error?.message || 'Failed to book appointment.');
-        this.submitting.set(false);
+        this.saving.set(false);
       },
     });
   }
 
-  private defaultDateTimeLocal(): string {
+  private currentDateTime(): string {
     const now = new Date();
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     return now.toISOString().slice(0, 16);

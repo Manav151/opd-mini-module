@@ -1,100 +1,93 @@
-<div class="grid-layout">
-  <section class="card" aria-labelledby="consult-form-heading">
-    <h2 id="consult-form-heading" class="card-title">Consultation Summary</h2>
-    <p class="card-subtitle">Record vitals, clinical notes, and mark consultation complete.</p>
+<div class="page-grid">
+  <div class="card">
+    <h2>Consultation Form</h2>
+    <p class="subtitle">Enter vitals, notes, and mark complete.</p>
 
     @if (successMsg()) {
-      <div class="alert alert-success" role="status" aria-live="polite">
-        {{ successMsg() }}
-      </div>
+      <div class="alert alert-success">{{ successMsg() }}</div>
     }
     @if (errorMsg()) {
-      <div class="alert alert-error" role="alert" aria-live="assertive">
-        {{ errorMsg() }}
-      </div>
+      <div class="alert alert-error">{{ errorMsg() }}</div>
     }
 
-    <form #consultForm="ngForm" (ngSubmit)="onSubmit(consultForm)" aria-labelledby="consult-form-heading">
-      <div class="field">
-        <label for="consult-appt">Pending Appointment <span class="req" aria-hidden="true">*</span></label>
+    <form #consultForm="ngForm" (ngSubmit)="saveConsultation(consultForm)">
+      <div class="form-group">
+        <label for="appointmentId">Appointment *</label>
         <select
-          id="consult-appt"
+          id="appointmentId"
           name="appointmentId"
-          [(ngModel)]="formModel.appointmentId"
-          (ngModelChange)="onAppointmentSelected($event)"
+          [(ngModel)]="consultation.appointmentId"
+          (ngModelChange)="onSelectAppointment($event)"
           required
         >
           <option [ngValue]="null" disabled>-- Select booked appointment --</option>
           @for (a of bookedAppointments(); track a.id) {
             <option [ngValue]="a.id">
-              #{{ a.id }} — {{ a.patient.name }} with {{ a.doctorName }} ({{ a.appointmentTime | date: 'dd MMM, hh:mm a' }})
+              {{ a.patient.name }} - {{ a.doctorName }} ({{ a.appointmentTime | date: 'dd MMM, hh:mm a' }})
             </option>
           }
         </select>
         @if (bookedAppointments().length === 0) {
-          <span class="hint">
-            No pending appointments. <a routerLink="/appointments">Book an appointment</a> first.
-          </span>
+          <div class="hint">
+            No pending appointments. <a routerLink="/appointments">Book one first</a>.
+          </div>
         }
       </div>
 
-      <div class="two-col">
-        <div class="field">
-          <label for="vital-bp">Blood Pressure <span class="req" aria-hidden="true">*</span></label>
+      <div class="row-2">
+        <div class="form-group">
+          <label for="bloodPressure">Blood Pressure *</label>
           <input
-            id="vital-bp"
+            id="bloodPressure"
             name="bloodPressure"
             type="text"
-            [(ngModel)]="formModel.bloodPressure"
+            [(ngModel)]="consultation.bloodPressure"
             required
-            maxlength="40"
             placeholder="e.g. 120/80 mmHg"
           />
         </div>
 
-        <div class="field">
-          <label for="vital-temp">Temperature <span class="req" aria-hidden="true">*</span></label>
+        <div class="form-group">
+          <label for="temperature">Temperature *</label>
           <input
-            id="vital-temp"
+            id="temperature"
             name="temperature"
             type="text"
-            [(ngModel)]="formModel.temperature"
+            [(ngModel)]="consultation.temperature"
             required
-            maxlength="40"
-            placeholder="e.g. 98.6 °F"
+            placeholder="e.g. 98.6 F"
           />
         </div>
       </div>
 
-      <div class="field">
-        <label for="consult-notes">Short Clinical Notes <span class="req" aria-hidden="true">*</span></label>
+      <div class="form-group">
+        <label for="notes">Clinical Notes *</label>
         <textarea
-          id="consult-notes"
+          id="notes"
           name="notes"
-          [(ngModel)]="formModel.notes"
+          [(ngModel)]="consultation.notes"
           required
-          maxlength="1000"
-          placeholder="Symptoms, observation, prescription summary..."
+          placeholder="Diagnosis, observation, advice..."
         ></textarea>
       </div>
 
-      <button type="submit" class="btn btn-primary full-width" [disabled]="submitting()">
-        {{ submitting() ? 'Completing...' : 'Mark Consultation Complete' }}
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="saving()">
+        {{ saving() ? 'Saving...' : 'Mark Consultation Complete' }}
       </button>
     </form>
-  </section>
+  </div>
 
-  <section class="card" aria-labelledby="consult-history-heading">
-    <h2 id="consult-history-heading" class="card-title">Completed Consultations</h2>
-    <p class="card-subtitle">View completed consultation history for a patient.</p>
+  <div class="card">
+    <h2>Completed Consultations</h2>
+    <p class="subtitle">View past consultations by patient.</p>
 
-    <div class="field">
-      <label for="history-patient">Select Patient</label>
+    <div class="form-group">
+      <label for="historyPatient">Select Patient</label>
       <select
-        id="history-patient"
-        name="selectedPatientId"
+        id="historyPatient"
+        name="historyPatient"
         [(ngModel)]="selectedPatientId"
-        (ngModelChange)="loadPatientHistory($event)"
+        (ngModelChange)="loadHistory($event)"
       >
         <option [ngValue]="null">-- Choose a patient --</option>
         @for (p of patients(); track p.id) {
@@ -104,32 +97,30 @@
     </div>
 
     @if (!selectedPatientId) {
-      <p class="empty-state">Select a patient above to view their completed consultations.</p>
+      <p class="empty-msg">Select a patient to view completed consultations.</p>
     } @else if (loadingHistory()) {
-      <p class="empty-state">Loading consultation history...</p>
+      <p class="empty-msg">Loading history...</p>
     } @else if (history().length === 0) {
-      <p class="empty-state">No completed consultations found for this patient yet.</p>
+      <p class="empty-msg">No completed consultations for this patient.</p>
     } @else {
       <div class="history-list">
         @for (c of history(); track c.id) {
-          <article class="history-card">
-            <div class="history-head">
+          <div class="history-item">
+            <div class="history-top">
               <div>
                 <strong>{{ c.appointment.doctorName }}</strong>
-                <div class="hint">
-                  Completed {{ c.completedAt | date: 'dd MMM yyyy, hh:mm a' }}
-                </div>
+                <div class="hint">{{ c.completedAt | date: 'dd MMM yyyy, hh:mm a' }}</div>
               </div>
               <span class="badge badge-completed">COMPLETED</span>
             </div>
-            <div class="vitals-row">
-              <span class="vital-chip"><strong>BP:</strong> {{ c.bloodPressure }}</span>
-              <span class="vital-chip"><strong>Temp:</strong> {{ c.temperature }}</span>
+            <div class="vitals">
+              <span><strong>BP:</strong> {{ c.bloodPressure }}</span>
+              <span><strong>Temp:</strong> {{ c.temperature }}</span>
             </div>
-            <p class="notes-text">{{ c.notes }}</p>
-          </article>
+            <p class="notes">{{ c.notes }}</p>
+          </div>
         }
       </div>
     }
-  </section>
+  </div>
 </div>

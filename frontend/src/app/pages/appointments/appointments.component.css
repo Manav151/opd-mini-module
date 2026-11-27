@@ -1,33 +1,24 @@
-.grid-layout {
+.page-grid {
   display: grid;
-  grid-template-columns: minmax(290px, 380px) 1fr;
-  gap: 1.5rem;
+  grid-template-columns: 340px 1fr;
+  gap: 20px;
   align-items: start;
 }
 
-@media (max-width: 900px) {
-  .grid-layout {
+@media (max-width: 850px) {
+  .page-grid {
     grid-template-columns: 1fr;
   }
 }
 
-.list-header {
+.card-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 1rem;
-  margin-bottom: 0.75rem;
+  gap: 12px;
 }
 
-.list-header .card-subtitle {
-  margin-bottom: 0;
-}
-
-.tab-toggle {
+.filter-btns {
   display: flex;
-  gap: 0.4rem;
-}
-
-.full-width {
-  width: 100%;
+  gap: 6px;
 }

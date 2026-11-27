@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   Appointment,
@@ -12,8 +12,9 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class OpdApiService {
-  private readonly http = inject(HttpClient);
   private readonly baseUrl = 'http://localhost:8080/api';
+
+  constructor(private http: HttpClient) {}
 
   getPatients(query?: string): Observable<Patient[]> {
     let params = new HttpParams();

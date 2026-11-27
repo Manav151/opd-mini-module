@@ -1,94 +1,73 @@
-<div class="grid-layout">
-  <section class="card" aria-labelledby="book-appt-heading">
-    <h2 id="book-appt-heading" class="card-title">Book Appointment</h2>
-    <p class="card-subtitle">Schedule an OPD visit for a registered patient.</p>
+<div class="page-grid">
+  <div class="card">
+    <h2>Book Appointment</h2>
+    <p class="subtitle">Schedule a visit for a patient.</p>
 
     @if (successMsg()) {
-      <div class="alert alert-success" role="status" aria-live="polite">
-        {{ successMsg() }}
-      </div>
+      <div class="alert alert-success">{{ successMsg() }}</div>
     }
     @if (errorMsg()) {
-      <div class="alert alert-error" role="alert" aria-live="assertive">
-        {{ errorMsg() }}
-      </div>
+      <div class="alert alert-error">{{ errorMsg() }}</div>
     }
 
-    <form #apptForm="ngForm" (ngSubmit)="onSubmit(apptForm)" aria-labelledby="book-appt-heading">
-      <div class="field">
-        <label for="appt-patient">Patient <span class="req" aria-hidden="true">*</span></label>
-        <select
-          id="appt-patient"
-          name="patientId"
-          [(ngModel)]="formModel.patientId"
-          required
-        >
-          <option [ngValue]="null" disabled>-- Select a patient --</option>
+    <form #apptForm="ngForm" (ngSubmit)="bookAppointment(apptForm)">
+      <div class="form-group">
+        <label for="patientId">Patient *</label>
+        <select id="patientId" name="patientId" [(ngModel)]="booking.patientId" required>
+          <option [ngValue]="null" disabled>-- Select patient --</option>
           @for (p of patients(); track p.id) {
             <option [ngValue]="p.id">{{ p.name }} ({{ p.phone }})</option>
           }
         </select>
         @if (patients().length === 0) {
-          <span class="hint">
-            No patients registered yet. <a routerLink="/patients">Register a patient first</a>.
-          </span>
+          <div class="hint">
+            No patients yet. <a routerLink="/patients">Register a patient first</a>.
+          </div>
         }
       </div>
 
-      <div class="field">
-        <label for="appt-doctor">Doctor Name <span class="req" aria-hidden="true">*</span></label>
+      <div class="form-group">
+        <label for="doctorName">Doctor *</label>
         <input
-          id="appt-doctor"
+          id="doctorName"
           name="doctorName"
           type="text"
-          list="doctor-suggestions"
-          [(ngModel)]="formModel.doctorName"
+          [(ngModel)]="booking.doctorName"
           required
-          maxlength="120"
           placeholder="e.g. Dr. Mehta"
         />
-        <datalist id="doctor-suggestions">
-          <option value="Dr. Mehta (General Medicine)"></option>
-          <option value="Dr. Sharma (Pediatrics)"></option>
-          <option value="Dr. Iyer (Cardiology)"></option>
-          <option value="Dr. Khan (Orthopedics)"></option>
-        </datalist>
       </div>
 
-      <div class="field">
-        <label for="appt-time">Date &amp; Time <span class="req" aria-hidden="true">*</span></label>
+      <div class="form-group">
+        <label for="appointmentTime">Date &amp; Time *</label>
         <input
-          id="appt-time"
+          id="appointmentTime"
           name="appointmentTime"
           type="datetime-local"
-          [(ngModel)]="formModel.appointmentTime"
+          [(ngModel)]="booking.appointmentTime"
           required
         />
       </div>
 
-      <button type="submit" class="btn btn-primary full-width" [disabled]="submitting()">
-        {{ submitting() ? 'Booking...' : 'Book Appointment' }}
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="saving()">
+        {{ saving() ? 'Booking...' : 'Book Appointment' }}
       </button>
     </form>
-  </section>
+  </div>
 
-  <section class="card" aria-labelledby="today-appt-heading">
-    <div class="list-header">
+  <div class="card">
+    <div class="card-header">
       <div>
-        <h2 id="today-appt-heading" class="card-title">
-          {{ showAll() ? 'All Appointments' : "Today's Appointments" }}
-        </h2>
-        <p class="card-subtitle">
-          {{ appointments().length }} appointment{{ appointments().length === 1 ? '' : 's' }}
-        </p>
+        <h2>{{ showAll() ? 'All Appointments' : "Today's Appointments" }}</h2>
+        <p class="subtitle">Total: {{ appointments().length }}</p>
       </div>
-      <div class="tab-toggle" role="group" aria-label="Appointment filter">
+      <div class="filter-btns">
         <button
           type="button"
           class="btn btn-sm"
           [class.btn-primary]="!showAll()"
-          [class.btn-secondary]="showAll()"
-          (click)="toggleScope(false)"
+          [class.btn-light]="showAll()"
+          (click)="switchView(false)"
         >
           Today
         </button>
@@ -96,8 +75,8 @@
           type="button"
           class="btn btn-sm"
           [class.btn-primary]="showAll()"
-          [class.btn-secondary]="!showAll()"
-          (click)="toggleScope(true)"
+          [class.btn-light]="!showAll()"
+          (click)="switchView(true)"
         >
           All
         </button>
@@ -105,17 +84,17 @@
     </div>
 
     @if (loading()) {
-      <p class="empty-state">Loading appointments...</p>
+      <p class="empty-msg">Loading appointments...</p>
     } @else if (appointments().length === 0) {
-      <p class="empty-state">
-        {{ showAll() ? 'No appointments booked yet.' : 'No appointments scheduled for today.' }}
+      <p class="empty-msg">
+        {{ showAll() ? 'No appointments booked yet.' : 'No appointments for today.' }}
       </p>
     } @else {
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Time</th>
+              <th>Date &amp; Time</th>
               <th>Patient</th>
               <th>Doctor</th>
               <th>Status</th>
@@ -151,11 +130,11 @@
                     </a>
                   } @else {
                     <a
-                      class="btn btn-secondary btn-sm"
+                      class="btn btn-light btn-sm"
                       [routerLink]="['/consultations']"
                       [queryParams]="{ patientId: a.patient.id }"
                     >
-                      View Summary
+                      Summary
                     </a>
                   }
                 </td>
@@ -165,5 +144,5 @@
         </table>
       </div>
     }
-  </section>
+  </div>
 </div>
