@@ -1,0 +1,39 @@
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">+</span>
+      <div>
+        <h1 class="brand-title">OPD Care</h1>
+        <p class="brand-sub">Outpatient Department Mini-Module</p>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Main navigation">
+      <a
+        routerLink="/patients"
+        routerLinkActive="active"
+        class="nav-link"
+      >
+        1. Patients
+      </a>
+      <a
+        routerLink="/appointments"
+        routerLinkActive="active"
+        class="nav-link"
+      >
+        2. Appointments
+      </a>
+      <a
+        routerLink="/consultations"
+        routerLinkActive="active"
+        class="nav-link"
+      >
+        3. Consultation
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main class="page-container">
+  <router-outlet></router-outlet>
+</main>
